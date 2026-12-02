@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 from unittest.mock import Mock, patch
 
@@ -156,6 +158,23 @@ class WorkerLostRequeueTests(SimpleTestCase):
         self.assertIn("task-failed", _event_types(eventer))
 
 
+@contextmanager
+def _timeout_acks(*, new: bool) -> Iterator[None]:
+    """
+    Set whether the probe task acknowledges a timed-out message, on the attribute this Celery reads.
+
+    Celery 5.7 resolves ``acks_on_timeout`` from ``acks_on_failure_or_timeout`` once, as the task binds, and reads only
+    the former afterwards; 5.6 reads the latter. Patching both holds the probe to the same rule under either.
+
+    Args:
+        new: Whether a timed-out message is acknowledged."""
+    with (
+        patch.object(worker_lost_probe, "acks_on_failure_or_timeout", new=new),
+        patch.object(worker_lost_probe, "acks_on_timeout", new=new, create=True),
+    ):
+        yield
+
+
 class TimeLimitRequeueTests(SimpleTestCase):
     """The same unbounded branch, reached by a much likelier trigger."""
 
@@ -169,7 +188,7 @@ class TimeLimitRequeueTests(SimpleTestCase):
         request, _, on_reject, _ = _build_request()
         with (
             patch.object(worker_lost_probe, "acks_late", new=True),
-            patch.object(worker_lost_probe, "acks_on_failure_or_timeout", new=False),
+            _timeout_acks(new=False),
         ):
             request.on_failure(_exception_info(TimeLimitExceeded(3600)))
 
@@ -181,7 +200,7 @@ class TimeLimitRequeueTests(SimpleTestCase):
         request, on_ack, on_reject, _ = _build_request()
         with (
             patch.object(worker_lost_probe, "acks_late", new=True),
-            patch.object(worker_lost_probe, "acks_on_failure_or_timeout", new=True),
+            _timeout_acks(new=True),
         ):
             request.on_failure(_exception_info(TimeLimitExceeded(3600)))
 

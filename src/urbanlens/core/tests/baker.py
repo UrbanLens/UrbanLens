@@ -49,7 +49,13 @@ class SignalSafeBaker(Baker):
         _commit: bool,
         _save_kwargs: dict[str, Any] | None,
         _from_manager: Any,
+        **kwargs: Any,
     ):
+        """
+        Reuse the signal-created ``Profile`` rather than insert a second one; anything else is Baker's.
+
+        ``kwargs`` carries what newer Baker releases add, such as model-bakery 1.25's ``_full_clean``, and is passed
+        on untouched, so an older release that sends none still works."""
         from urbanlens.dashboard.models.profile.model import Profile
 
         if _commit and self.model is Profile:
@@ -60,7 +66,9 @@ class SignalSafeBaker(Baker):
                     for key, value in attrs.items():
                         if key != "user":
                             setattr(existing, key, value)
+                    if kwargs.get("_full_clean"):
+                        existing.full_clean()
                     existing.save(**(_save_kwargs or {}))
                     return existing
 
-        return super().instance(attrs, _commit, _save_kwargs, _from_manager)
+        return super().instance(attrs, _commit, _save_kwargs, _from_manager, **kwargs)
