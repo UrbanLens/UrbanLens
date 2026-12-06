@@ -57,6 +57,37 @@ class QueueDefaultTests(SimpleTestCase):
         for name, task in _our_tasks().items():
             self.assertIsInstance(task, task_limits.UrbanLensTask, name)
 
+    def test_a_task_with_only_soft_limit_gets_its_hard_limit_from_the_queue_default(self) -> None:
+        defaults = task_limits.queue_defaults()[Queue.INTERACTIVE]
+        name = "urbanlens.probe.partial_soft_limit"
+        self.addCleanup(celery_app.tasks.pop, name, None)
+
+        def partial_soft_limit() -> None:
+            return None
+
+        task = celery_app.task(name=name, queue=Queue.INTERACTIVE, soft_time_limit=30)(partial_soft_limit)
+        self.assertEqual((task.soft_time_limit, task.time_limit), (30, defaults.hard))
+
+    def test_a_task_explicitly_declaring_global_limits_keeps_them(self) -> None:
+        from django.conf import settings
+
+        name = "urbanlens.probe.explicit_global_limits"
+        self.addCleanup(celery_app.tasks.pop, name, None)
+
+        def explicit_global_limits() -> None:
+            return None
+
+        task = celery_app.task(
+            name=name,
+            queue=Queue.INTERACTIVE,
+            soft_time_limit=settings.CELERY_TASK_SOFT_TIME_LIMIT,
+            time_limit=settings.CELERY_TASK_TIME_LIMIT,
+        )(explicit_global_limits)
+        self.assertEqual(
+            (task.soft_time_limit, task.time_limit),
+            (settings.CELERY_TASK_SOFT_TIME_LIMIT, settings.CELERY_TASK_TIME_LIMIT),
+        )
+
 
 class LocksOutliveTheirTasksTests(SimpleTestCase):
     """A sweep's overlap lock must not expire while the sweep can still be running."""
