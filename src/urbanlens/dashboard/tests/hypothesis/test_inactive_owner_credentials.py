@@ -202,6 +202,99 @@ class OAuthOverHttpTests(TestCase):
         self.assertEqual(response.json()["error"], "invalid_grant")
         self.assertFalse(AccessToken.objects.filter(user=self.user).exclude(pk=self.access.pk).exists())
 
+    def test_another_client_cannot_exchange_an_approved_device_code(self) -> None:
+        owner_app = Application.objects.create(
+            name="Television",
+            user=self.user,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_DEVICE_CODE,
+        )
+        other_app = Application.objects.create(
+            name="Other Television",
+            user=self.user,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_DEVICE_CODE,
+        )
+        device = DeviceGrant.objects.create(
+            user=self.user,
+            device_code="device-other-client",
+            user_code="EFGH5678",
+            scope="profile:read",
+            expires=timezone.now() + timedelta(minutes=10),
+            status=DeviceGrant.AUTHORIZED,
+            client_id=owner_app.client_id,
+        )
+
+        response = self.client.post(
+            reverse("oauth2_provider:token"),
+            {
+                "grant_type": Application.GRANT_DEVICE_CODE,
+                "device_code": device.device_code,
+                "client_id": other_app.client_id,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "invalid_grant")
+        self.assertFalse(AccessToken.objects.filter(user=self.user).exclude(pk=self.access.pk).exists())
+
+    def test_an_expired_approved_device_gets_no_token(self) -> None:
+        application = Application.objects.create(
+            name="Expired Television",
+            user=self.user,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_DEVICE_CODE,
+        )
+        device = DeviceGrant.objects.create(
+            user=self.user,
+            device_code="device-expired",
+            user_code="IJKL9012",
+            scope="profile:read",
+            expires=timezone.now() - timedelta(minutes=1),
+            status=DeviceGrant.AUTHORIZED,
+            client_id=application.client_id,
+        )
+
+        response = self.client.post(
+            reverse("oauth2_provider:token"),
+            {
+                "grant_type": Application.GRANT_DEVICE_CODE,
+                "device_code": device.device_code,
+                "client_id": application.client_id,
+            },
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "expired_token")
+        self.assertFalse(AccessToken.objects.filter(user=self.user).exclude(pk=self.access.pk).exists())
+
+    def test_device_code_validator_refuses_a_deactivated_owner_directly(self) -> None:
+        from types import SimpleNamespace
+
+        from urbanlens.dashboard.services.auth.oauth_validator import ActiveOwnerOAuth2Validator
+
+        application = Application.objects.create(
+            name="Direct Validator Television",
+            user=self.user,
+            client_type=Application.CLIENT_PUBLIC,
+            authorization_grant_type=Application.GRANT_DEVICE_CODE,
+        )
+        device = DeviceGrant.objects.create(
+            user=self.user,
+            device_code="device-direct-inactive",
+            user_code="MNOP3456",
+            scope="profile:read",
+            expires=timezone.now() + timedelta(minutes=10),
+            status=DeviceGrant.AUTHORIZED,
+            client_id=application.client_id,
+        )
+        _deactivate(self.user)
+
+        status = ActiveOwnerOAuth2Validator().validate_device_code(
+            application.client_id, device.device_code, SimpleNamespace()
+        )
+        self.assertIsNone(status)
+
     def _introspect(self) -> dict:
         secret = "resource-server-secret"
         server = Application.objects.create(

@@ -250,6 +250,18 @@ def soft_limit_escapes_broad_handlers() -> Iterator[None]:
 class UrbanLensTask(Task):
     """The base class of every task: a soft limit escapes broad handlers inside it, and is reported as a failure."""
 
+    # Leave limits out of from_config so Task.bind() does not fill unset limits with globals before QueueTimeLimits runs.
+    from_config = tuple(pair for pair in Task.from_config if pair[0] not in {"time_limit", "soft_time_limit"})
+
+    @classmethod
+    def on_bound(cls, app: Any) -> None:
+        """Fall back to app-wide limits when no task annotation set them."""
+        super().on_bound(app)
+        if cls.time_limit is None:
+            cls.time_limit = app.conf.task_time_limit
+        if cls.soft_time_limit is None:
+            cls.soft_time_limit = app.conf.task_soft_time_limit
+
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
         soft = self._soft_limit()
         try:
