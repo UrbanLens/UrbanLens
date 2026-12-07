@@ -43,7 +43,7 @@ dependencies = [
     "pillow-heif>=0.18",
     "pydantic~=2.14.1",
     "pydantic-settings>=2.16.0,<2.17.0",
-    "pypdf>=7.2,<7.3",
+    "pypdf>=7.3,<7.4",
     "pytesseract~=0.3.13",
     "python-dateutil~=2.9.0",
     "python-docx~=1.2.0",
@@ -292,7 +292,7 @@ dev = [
     "coverage>=7.18.0,<7.19.0",
     # Coverage of the lines a branch actually changed, rather than a whole-tree
     # percentage that moves too slowly to mean anything on any one commit.
-    "diff-cover~=11.0.0",
+    "diff-cover~=12.0.0",
     "django-debug-toolbar>=7.0,<8.1",
     # Records each view's query fingerprint to checked-in .perf.yml for reviewable N+1 diffs.
     # Runtime detectors miss this codebase's N+1s; see core/tests/query_scaling.py.
@@ -326,7 +326,7 @@ dev = [
     # The schema is a deployed artefact with generated clients depending on it,
     # and nothing else checks that a response matches what it advertises.
     # Drives tests/contract/.
-    "schemathesis>=4.34.4,<4.35.0",
+    "schemathesis>=4.35.0,<4.36.0",
     "setuptools>=84.2.0,<85.0.0",
     "tqdm>=4.68.3,<4.71.0",
     "types-requests~=2.33.0.20260518",
