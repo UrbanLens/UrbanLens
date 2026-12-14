@@ -29,7 +29,9 @@ describe("background polling", () => {
             .map((path) => relative(DASHBOARD, path))
             .filter((path) => !(path in ALLOWED));
         expect(offenders).toEqual([]);
-    });
+        // A synchronous read of every module and template (~60ms) can't hang, but a busy runner's disk
+        // once stalled it 9s (CI run 543); bun's 5s default would fail the check on the runner, not the code.
+    }, 30_000);
 
     test("every allowance still names a file that uses setInterval", () => {
         for (const path of Object.keys(ALLOWED)) {
