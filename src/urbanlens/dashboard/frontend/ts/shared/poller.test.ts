@@ -46,7 +46,8 @@ describe("startPoller", () => {
         expect(ticks).toBe(0);
         await advance(1);
         expect(ticks).toBe(1);
-        await advance(3000);
+        // One interval per advance: the next timer is only set once the tick's promise settles.
+        for (let i = 0; i < 3; i++) await advance(1000);
         expect(ticks).toBe(4);
     });
 
