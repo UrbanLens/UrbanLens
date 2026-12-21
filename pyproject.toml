@@ -73,7 +73,7 @@ dependencies = [
     "psycopg[binary,pool]>=3.3,<3.4",
     "pyogrio~=0.13.0",
     "ijson~=3.6.0",
-    "pyarrow~=26.0",
+    "pyarrow~=27.0",
     "drf-spectacular-sidecar>=2026.10.1",
 ]
 
