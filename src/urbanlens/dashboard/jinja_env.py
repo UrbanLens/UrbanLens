@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 @pass_context
 def plugin_slot(context: Context, name: str) -> SafeString:
     """Render every template plugins contribute to slot ``name``, as ``{% plugin_slot %}`` does on the Django engine."""
-    return render_slot(name, dict(context), context.get("request"))
+    return render_slot(name, dict(context.get_all()), context.get("request"))
 
 
 def environment(**options: Any) -> Environment:
