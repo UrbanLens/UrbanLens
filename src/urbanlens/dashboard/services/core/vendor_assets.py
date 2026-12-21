@@ -132,9 +132,9 @@ VENDOR_ASSETS: dict[str, VendorAsset] = {
     # is package.json's, which test_vendor_assets.py holds this entry to.
     "maplibregl_css": VendorAsset(
         "style",
-        "maplibre-gl/6.22.0/maplibre-gl.css",
-        "https://unpkg.com/maplibre-gl@6.22.0/dist/maplibre-gl.css",
-        "sha384-JF+nm1xJ1Wse+O5mj+7zpKoPWmNhYx6UJf/zX+dqkO6GfbdjW/xnduVFSSPStPdA",
+        "maplibre-gl/6.23.0/maplibre-gl.css",
+        "https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.css",
+        "sha384-DQ1dCJq+t5DikOOKFr5yfXn/TTOHqNHLj/jZcjGS9X0CmqFO7ized2kS4C5y+Zv+",
     ),
     # Draws a MapLibre style as one Leaflet layer, so a vector basemap reaches the 27 map sites
     # still built on `L.map()` without porting them. Loaded as a vendor script rather than
