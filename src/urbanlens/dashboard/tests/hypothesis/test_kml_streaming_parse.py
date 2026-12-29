@@ -30,7 +30,7 @@ def _fastkml_oracle(content: bytes) -> list[tuple[Any, Any, float, float]]:
             elif getattr(feature, "features", None):
                 yield from walk(feature.features)
 
-    parsed = kml.KML.from_string(_NAMESPACE_RE.sub(rb"http://\1", content))  # type: ignore[arg-type]
+    parsed = kml.KML.from_string(_NAMESPACE_RE.sub(rb"http://\1", content).decode("utf-8"))
     rows = []
     for placemark in walk(parsed.features):
         geometry = placemark.geometry
